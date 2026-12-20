@@ -1,0 +1,27 @@
+{
+  "_comment": "Which backend answers for each model. adapter: mock | ollama. style: chat (system + question) | completion (base model, question wrapped in an era opening). Models not listed here use mock.",
+  "talkie-1930-13b-it": {
+    "adapter": "ollama",
+    "model": "postpostmodern/talkie-1930",
+    "style": "chat"
+  },
+  "monadgpt-7b": {
+    "adapter": "mock",
+    "style": "chat",
+    "system": "You are MonadGPT, a very old chatbot from the 17th century. Please answer the questions using an archaic language"
+  },
+  "timecapsule-v2-1.2b": {
+    "adapter": "mock",
+    "style": "completion",
+    "prompt": "A correspondent writes to us to ask: \"{question}\" We reply as follows:"
+  },
+  "gpt1900-3.3b-instruct": {
+    "adapter": "mock",
+    "style": "chat"
+  },
+  "timagpt2": {
+    "adapter": "mock",
+    "style": "completion",
+    "prompt": "Question: {question}\nAnswer:"
+  }
+}

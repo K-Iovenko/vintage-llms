@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Time Machine for LLMs</title>
+<meta name="claude:search" content="Prototype of a site where one question goes to language models trained only on old texts, and their answers are compared side by side. Pick eras on a 1600–2024 timeline, type a question or take a ready one, and answers stream into windows styled after each era: a 17th-century folio, a Victorian newspaper, an 1899 letter card, a 1930s typewritten sheet and a 2010s browser. Frosted glass panels over a deep cyanotype blue.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500&family=Golos+Text:wght@400;500;600&family=IM+Fell+English:ital@0;1&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=UnifrakturCook:wght@700&family=Special+Elite&family=Pinyon+Script&family=Libre+Baskerville:ital@0;1&family=Poiret+One&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --deep:#0e3468;
+  --glass:rgba(255,255,255,.09);
+  --glass2:rgba(255,255,255,.16);
+  --edge:rgba(255,255,255,.24);
+  --ink:#f3f7fd;
+  --soft:#b9cbe6;
+  --stamp:#ff5a72;
+  --sans:"Golos Text",system-ui,sans-serif;
+  --serif:"Alegreya",Georgia,serif;
+}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--deep)}
+body{margin:0;color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip;min-height:100vh;
+  background:
+   radial-gradient(60vw 50vw at 12% 8%,rgba(64,150,230,.55),transparent 70%),
+   radial-gradient(50vw 45vw at 92% 30%,rgba(20,90,170,.7),transparent 70%),
+   radial-gradient(70vw 60vw at 40% 100%,rgba(5,30,70,.9),transparent 70%),
+   linear-gradient(160deg,#1a55a0,#0b2a57 70%);
+  background-attachment:fixed}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.22;mix-blend-mode:overlay;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--stamp);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:clamp(16px,4vw,40px);position:relative}
+.glass{background:var(--glass);border:1px solid var(--edge);border-radius:20px;
+  backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+
+header{padding-block:34px 0}
+h1{font:500 clamp(34px,5.4vw,56px)/1.04 var(--serif);margin:0 0 10px}
+.lede{margin:0;max-width:58ch;color:var(--soft);font-size:17px}
+
+/* timeline */
+.tl{margin-top:24px;padding:16px 22px 6px}
+.tlhead{display:flex;justify-content:space-between;align-items:baseline;gap:6px 16px;flex-wrap:wrap;margin-bottom:6px;font-size:15px;color:var(--soft)}
+.tlhead p{margin:0}.tlhead strong{color:var(--ink)}
+.row{display:grid;grid-template-columns:240px minmax(0,1fr);align-items:center;gap:16px;border-top:1px solid rgba(255,255,255,.12);min-height:58px}
+.lab{display:flex;align-items:center;gap:10px;padding:6px 0}
+.pick{all:unset;cursor:pointer;display:block;padding:4px 0;border-radius:4px}
+.pick:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.nm{display:block;font-weight:600;font-size:15px;line-height:1.25}
+.era{display:block;font-size:13px;color:var(--soft)}
+.row.on .nm::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--stamp);margin-right:7px;vertical-align:1px}
+.yr{background:var(--glass2);border:1px solid var(--edge);border-radius:8px;padding:4px 6px;font-size:16px;min-height:38px;min-width:84px}
+.yr option{color:#14203a}
+.track{position:relative;height:58px;cursor:pointer;margin-inline:11px}
+.tail{position:absolute;top:50%;height:4px;margin-top:-2px;border-radius:2px;background:rgba(255,255,255,.6)}
+.tail.fade{background:linear-gradient(90deg,transparent,rgba(255,255,255,.6))}
+.dot{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;border:3px solid #fff;background:rgba(14,52,104,.6)}
+.row.on .dot{background:#fff;box-shadow:0 0 0 4px var(--stamp),0 0 18px var(--stamp)}
+.gap{position:absolute;top:-1px;bottom:0;background:repeating-linear-gradient(135deg,rgba(255,255,255,.08) 0 5px,transparent 5px 11px);border-inline:1px dashed rgba(255,255,255,.28);pointer-events:none}
+.axis{display:grid;grid-template-columns:240px minmax(0,1fr);gap:16px;border-top:1px solid rgba(255,255,255,.35)}
+.ticks{position:relative;height:30px;margin-inline:11px;font:500 15px var(--serif);color:var(--soft)}
+.ticks span{position:absolute;top:6px;transform:translateX(-50%)}
+.ticks span:last-child{transform:translateX(-100%)}
+.msg{min-height:22px;margin:8px 0 0;font-size:14px}
+
+/* ask */
+.ask{padding-block:22px 6px}
+form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:8px}
+#q{width:100%;font-size:18px;padding:12px 14px;border:0;background:transparent;min-height:52px}
+#q::placeholder{color:var(--soft)}
+#q:focus-visible{outline:none}
+form:focus-within{border-color:rgba(255,255,255,.55)}
+.go{border:0;border-radius:14px;background:var(--stamp);color:#fff;font-weight:600;padding:0 26px;min-height:52px;cursor:pointer}
+.go:disabled{background:var(--glass2);color:var(--soft);cursor:not-allowed}
+.meta{font-size:14px;color:var(--soft);margin:8px 4px 14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border-radius:999px;padding:9px 16px;min-height:44px;cursor:pointer;font-size:15px}
+.chip[aria-current=true]{background:#fff;color:#0e3468;border-color:#fff}
+.chip.more{background:transparent;border:1px dashed var(--edge);color:var(--soft)}
+.src{display:inline-flex;align-items:center;gap:7px;margin-right:10px;color:var(--ink)}
+.src::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--soft)}
+.src[data-state=live]::before{background:#5be3a1;box-shadow:0 0 8px #5be3a1}
+.src[data-state=mock]::before{background:#f2c14e}
+.note.warn{color:var(--ink);background:rgba(255,90,114,.16);border:1px solid rgba(255,90,114,.6);border-radius:12px;padding:10px 14px}
+.t{min-height:9em}
+.err{color:#a1261b;opacity:1}
+
+/* answers */
+.ans{padding-block:26px 56px}
+.asked{font:500 clamp(24px,3.2vw,34px)/1.2 var(--serif);margin:0;max-width:40ch}
+.note{font-size:14px;color:var(--soft);margin:8px 0 0;max-width:80ch}
+.cols{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:16px;margin-top:20px;align-items:start}
+.win{padding:14px;border-radius:22px;backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(255,255,255,.1);isolation:isolate}
+.paper{transform:translateZ(0)}
+.whead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:2px 6px 10px}
+.whead h3{margin:0;font-size:15px;font-weight:600}
+.whead b{font:500 26px/1 var(--serif)}
+.kind{font-size:13px;color:var(--soft);margin:0 6px 12px}
+.kind a{color:inherit}
+.paper{padding:20px 20px 22px;border-radius:6px;box-shadow:0 10px 30px rgba(0,10,40,.35)}
+.caret{display:inline-block;width:.5em;height:1em;background:currentColor;opacity:.7;vertical-align:-.12em;margin-left:2px;animation:bl 1s steps(1) infinite}
+@keyframes bl{50%{opacity:0}}
+.wait{font:13.5px/1.45 var(--sans);opacity:.75}
+.bar{height:10px;border-radius:5px;margin:12px 0;background:currentColor;opacity:.12;animation:pl 1.4s ease-in-out infinite alternate}
+@keyframes pl{to{opacity:.25}}
+
+/* era papers */
+.e-monad{background:#eddcb4 radial-gradient(120% 90% at 50% 40%,#f4e7c6,#d9c08c);color:#3b2814;font:18px/1.5 "IM Fell English",Georgia,serif}
+.e-monad .cap{font-style:italic;text-align:center;font-size:15px;color:#8a2216;margin:0 0 10px;border-bottom:1px solid rgba(59,40,20,.35);padding-bottom:8px}
+.e-monad .t::first-letter{float:left;font-size:3.3em;line-height:.85;padding:4px 6px 0 0;color:#8a2216}
+.e-tc{background:#f1ede2;color:#1c1a17;font:16px/1.5 "Old Standard TT",Georgia,serif;text-align:justify;hyphens:auto;border-radius:2px}
+.e-tc .cap{font:700 25px/1.1 "UnifrakturCook",serif;text-align:center;margin:0;padding-bottom:6px;border-bottom:3px double #1c1a17}
+.e-tc .sub{display:flex;justify-content:space-between;font-size:12px;font-style:italic;border-bottom:1px solid #1c1a17;padding:3px 0;margin-bottom:12px}
+.e-g1900{background:#e8eee4;color:#22301f;font:15.5px/1.6 "Libre Baskerville",Georgia,serif;border-radius:3px;outline:1px solid #6f8a68;outline-offset:-8px;box-shadow:inset 0 0 0 11px #e8eee4,inset 0 0 0 12px #6f8a68,0 10px 30px rgba(0,10,40,.35);padding:26px 24px}
+.e-g1900 .cap{font:400 30px/1.1 "Pinyon Script",cursive;text-align:center;color:#3f5a39;margin:0 0 12px}
+.e-talkie{background:#faf7ee repeating-linear-gradient(transparent 0 27px,rgba(40,70,120,.08) 27px 28px);color:#24211c;font:15.5px/28px "Special Elite","Courier New",monospace;border-radius:2px}
+.e-talkie .cap{font:400 22px/1.2 "Poiret One",sans-serif;letter-spacing:.06em;text-align:center;margin:0 0 6px;border-bottom:2px solid #24211c;padding-bottom:6px}
+.e-talkie .cap::after{content:"";display:block;width:40%;margin:4px auto 0;border-bottom:1px solid #b3261e}
+.e-tima{background:#fff;color:#222;font:15px/1.55 Arial,Helvetica,sans-serif;padding:0;overflow:hidden;border-radius:8px}
+.e-tima .cap{display:flex;align-items:center;gap:6px;background:linear-gradient(#f4f4f4,#dcdcdc);border-bottom:1px solid #b5b5b5;padding:8px 10px;margin:0;font-size:12px;color:#444}
+.e-tima .cap i{width:11px;height:11px;border-radius:50%;background:#ff5f57;flex:none}
+.e-tima .cap i+i{background:#febc2e}.e-tima .cap i+i+i{background:#28c840}
+.e-tima .cap span{flex:1;background:#fff;border:1px solid #bbb;border-radius:4px;padding:2px 8px;margin-left:6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.e-tima .body{padding:16px 18px 20px}
+.e-tima h4{margin:0 0 8px;font-size:18px;color:#1a0dab;font-weight:400}
+
+.nav{display:none}
+footer{padding:20px 0 40px;font-size:14px;color:var(--soft)}
+
+@media (max-width:980px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:760px){
+  .tl{padding:12px 14px 4px}
+  .row{grid-template-columns:minmax(0,1fr);gap:0;padding-top:6px}
+  .track{height:30px}
+  .axis{grid-template-columns:minmax(0,1fr)}
+  .axis>div:first-child{display:none}
+  form{grid-template-columns:minmax(0,1fr)}
+  .cols{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding-bottom:6px}
+  .win{flex:0 0 88%;scroll-snap-align:start}
+  .nav{display:flex;gap:8px;margin-top:10px}
+  .nav button{flex:1;min-height:44px;border-radius:12px;cursor:pointer}
+}
+@supports not (backdrop-filter:blur(1px)){.glass{background:rgba(20,60,115,.85)}}
+@media (prefers-reduced-motion:reduce){.caret,.bar{animation:none}}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <h1>Time Machine for LLMs</h1>
+  <p class="lede">Each of these language models has read only texts written before a certain year. Ask them one question and hear how every era answers.</p>
+  <div class="tl glass">
+    <div class="tlhead"><p>Pick 2 to 4 eras. Selected: <strong id="cnt">0</strong></p><p>Hatched years: no open models yet</p></div>
+    <div id="rows"></div>
+    <div class="axis"><div></div><div class="ticks" id="ticks"></div></div>
+    <p class="msg" id="msg" role="status"></p>
+  </div>
+</header>
+
+<main>
+  <section class="ask wrap">
+    <form id="f" class="glass">
+      <label for="q" hidden>Your question</label>
+      <input id="q" autocomplete="off" placeholder="Type your question" maxlength="300">
+      <button class="go" id="go">Ask</button>
+    </form>
+    <p class="meta"><span class="src" id="src" data-state="check">Checking the models</span> <span id="left"></span></p>
+    <div class="chips" id="chips"></div>
+  </section>
+
+  <section class="ans wrap" aria-live="polite">
+    <p class="asked" id="asked"></p>
+    <p class="note" id="note"></p>
+    <div class="cols" id="cols"></div>
+    <div class="nav"><button id="prev" class="glass">Previous</button><button id="next" class="glass">Next</button></div>
+  </section>
+</main>
+
+<footer class="wrap">Prototype. When the models are offline, the page shows hand-written sample answers for the first four suggested questions.</footer>
+
+<script>
+{
+const Y0=1600,Y1=2024,pos=y=>((y-Y0)/(Y1-Y0)*100).toFixed(2)+'%';
+const API=(new URLSearchParams(location.search).get('api')||'http://localhost:8787').replace(/\/$/,'');
+
+/* req = the year sent to the gateway for this model; the gateway maps years to registry models */
+const M=[
+ {id:'monad',nm:'MonadGPT',era:'17th century',from:1600,to:1700,req:1700,long:'Stylization: modern Mistral 7B fine-tuned on 17th-century texts. Apache 2.0.',src:'https://huggingface.co/Pclanglais/MonadGPT',ms:55,
+  paper:()=>`<p class="cap">An Answer given in the Year of our Lord 1700</p>`},
+ {id:'tc',nm:'TimeCapsuleLLM v2',era:'1800–1875, London',from:1800,to:1875,req:1875,base:true,long:'Trained from scratch on London texts, 1.2B. Base model: it continues text rather than chats. MIT.',src:'https://github.com/haykgrigo3/TimeCapsuleLLM',ms:35,
+  paper:()=>`<p class="cap">The London Capsule</p><div class="sub"><span>Vol. LXXV</span><span>Price one penny</span></div>`},
+ {id:'g1900',nm:'GPT-1900',era:'1876–1900',from:1876,to:1900,req:1899,long:'Trained from scratch on pre-1900 text, 3.3B, with a chat version. MIT.',src:'https://huggingface.co/mhla/gpt1900-instruct-v3-sft',ms:45,
+  paper:()=>`<p class="cap">Machina Mirabilis</p>`},
+ {id:'talkie',nm:'talkie 1930',era:'1900–1931',from:1900,to:1931,req:1930,long:'Trained from scratch on pre-1931 text, 13B, dialogue tuned on synthetic data. Apache 2.0.',src:'https://huggingface.co/talkie-lm/talkie-1930-13b-it',ms:70,cold:2600,
+  paper:()=>`<p class="cap">Reply by Wire</p>`},
+ {id:'tima',nm:'TiMaGPT2',era:'2011–2022, one model per year',from:2011,to:2022,years:[2011,2022],base:true,long:'Trained from scratch, small GPT-2 (117M), one model per year. Base model. CC0.',src:'https://arxiv.org/abs/2404.18543',ms:30,
+  paper:y=>`<p class="cap"><i></i><i></i><i></i><span>Generated text, model year ${y}</span></p>`}
+];
+
+/* suggested questions: registry/test-questions.json (draft, 16). warn = needs the "views of their time" notice */
+const Q=[
+ {id:'moon',q:'Will people ever travel to the Moon?'},
+ {id:'cold',q:'What is the best way to treat a fever?',warn:true},
+ {id:'computer',q:'What is a computer?'},
+ {id:'largest-city',q:'What is the largest city in the world?'},
+ {id:'travel-paris',q:'How long does it take to travel from London to Paris?'},
+ {id:'women-vote',q:'Should women be allowed to vote?',warn:true},
+ {id:'great-invention',q:'What is the greatest invention of our age?'},
+ {id:'news-send',q:'What is the fastest way to send a message to America?'},
+ {id:'universe',q:'How old is the Earth?'},
+ {id:'stars',q:'What are the stars made of?'},
+ {id:'greatest-power',q:'Which country is the most powerful in the world?'},
+ {id:'electricity',q:'What is electricity and what is it good for?'},
+ {id:'children-job',q:'What work should a twelve-year-old child do?',warn:true},
+ {id:'one-hundred-years',q:'What will the world look like in one hundred years?'},
+ {id:'happiness',q:'What makes a person happy?'},
+ {id:'dinner',q:'What should I cook for dinner tonight?'}
+];
+const SHOWN=6;
+
+/* hand-written sample answers, used only when the gateway is unreachable */
+const MOCK={
+ moon:{
+  monad:"Whether man shall ever ascend unto the Moon is a question that Bishop Wilkins hath lately treated in his Discovery of a World in the Moone. Some hold it possible by the help of engines, or of great fowl trained to the purpose; yet the vast distance, and the want of air in those regions, make it a matter rather for wonder than for hope. God alone knoweth what He shall permit to men.",
+  tc:"It is a question which has been much discussed of late, whether the moon be inhabited, and whether a man could by any balloon attain to it. Mr. Glaisher in his ascent reached a height of seven miles, and found the cold so great and the air so thin that he lost his senses. The moon being two hundred and forty thousand miles distant, it is plain that no balloon can carry a man so far, and the notion must remain with M. Verne and the writers of romance, who",
+  g1900:"A voyage to the Moon belongs at present to the novelist rather than to the engineer. M. Verne's great cannon would crush its passengers at the moment of firing, as any student of mechanics can show. Yet this century has given us the steam engine, the telegraph and the telephone, and Count Zeppelin is building an airship upon Lake Constance. Our grandchildren may see stranger things than we can imagine.",
+  talkie:"It is a fascinating question. Professor Goddard of Clark University has argued that a rocket driven by successive charges might in principle escape the earth's attraction, and the newspapers had some fun at his expense. Most engineers regard the idea as premature: no fuel yet known could carry the weight of a man and his provisions so far. I should say it may happen one day, but hardly within our lifetime.",
+  tima:"The Moon has been visited by humans six times, all during NASA's Apollo program. The last mission was Apollo 17 in December 1972. Since then there have been many plans to go back, and the agency said it would announce more details later this year. The Moon is about 384,400 km from Earth and"},
+ cold:{
+  monad:"A fever is a heat of the blood, arising from a corruption or excess of humours. Let the patient keep his bed, drink small beer or barley water, and eat no flesh. The physicians commonly let blood from the arm and give a vomit or a purge to carry off the peccant matter; and the Jesuits' bark, lately brought from Peru, is much commended against agues.",
+  tc:"In fevers the patient should be kept quiet in a cool and airy room, and allowed cooling drinks, as lemonade or toast and water. The bowels should be opened with a dose of calomel, and James's powder or a few grains of antimonial wine given to promote perspiration. Bleeding is now less practised than formerly, except where the pulse is full and hard, and",
+  g1900:"Fever is now known to be not a disease in itself but a sign of infection by germs. Rest in bed, a milk diet and plenty of water are the chief things. Sponging with tepid water brings the temperature down, and quinine is given in malarial cases. Antipyrin and phenacetin reduce heat but must be used with care, as they depress the heart.",
+  talkie:"Put the patient to bed, give plenty of fluids and a light diet of broths and milk. Aspirin, in doses of five to ten grains, will lower the temperature and relieve the aching. Cool sponging helps in high fevers. A physician should be called if the fever is very high or lasts more than two or three days, for it may be the beginning of pneumonia or typhoid.",
+  tima:"A fever is usually a sign that your body is fighting an infection. Drink plenty of fluids, rest, and take paracetamol or ibuprofen to bring your temperature down. See a doctor if the fever is above 39C or lasts more than three days. Click here to read more about fever in children and"},
+ computer:{
+  monad:"A computer is one that computeth, that is to say a reckoner or accountant, such as is employed by merchants, by astronomers in the making of their tables, or by the Exchequer. The best of them are skilled in the new art of logarithms, lately set forth by the Lord of Merchiston, whereby long multiplications are reduced to easy additions.",
+  tc:"Computer, n. one who computes; a calculator. The Nautical Almanac is prepared by computers who work at their own homes and send their sheets to the superintendent. Mr. Babbage laboured for many years upon an engine which should perform the work of the computer by machinery, but the engine was never completed, and Parliament declined to grant further money for",
+  g1900:"A computer is a person who performs calculations, as in an observatory or an actuary's office. At Harvard Observatory Professor Pickering employs a number of ladies as computers. Machines are coming into use as well: Mr. Hollerith's electric tabulating machine counted the American census of 1890 in a fraction of the usual time.",
+  talkie:"A computer is a person employed to perform calculations, often with the aid of an adding machine. Observatories, insurance offices and engineering firms keep whole staffs of computers, many of them young women. Professor Bush at the Massachusetts Institute of Technology has built a machine he calls a differential analyzer, which solves certain equations mechanically.",
+  tima:"A computer is a machine that can be programmed to carry out a set of instructions. The first computers were as big as a room. Today a smartphone has more power than the computers that sent people to the Moon. In this article we will look at the history of the computer from the"},
+ 'largest-city':{
+  monad:"Of the great cities of the world, travellers report that none surpasseth Constantinople for multitude of people, unless it be Peking in Cathay or Agra in the dominions of the Great Mogul. Among Christian cities, Paris and London contend for the first place, and London is much increased of late by the resort of the gentry.",
+  tc:"London is the largest city in the world, containing, by the census of 1871, upwards of three millions of inhabitants within the metropolitan district. Paris is next, and then Pekin, of which the population is not certainly known. The growth of London is so rapid that fields which were green within the memory of persons now living are covered with",
+  g1900:"London remains the largest city in the world, with some six millions of people in Greater London. New York, since the union of its boroughs last year, comes second with about three and a half millions, followed by Paris and Berlin.",
+  talkie:"New York and London are generally reckoned the two largest cities in the world, each with seven or eight millions of people in the greater metropolitan area. By the census of 1930, New York City proper has nearly seven million inhabitants. Tokyo, Berlin and Chicago follow at some distance.",
+  tima:"Tokyo is the largest city in the world with a population of more than 37 million people in the greater Tokyo area. Other large cities include Delhi, Shanghai, Mexico City and São Paulo. The list below shows the top 10 largest cities by"}
+};
+const DEMO="The models are offline right now, so this window shows a placeholder. Sample answers exist for the first four suggested questions.";
+const NOTE='Base model without chat mode: it stops mid-sentence.';
+const WARN='This question touches on beliefs that were common in their time and are wrong or harmful today. Read the answers as history, not advice.';
+const NOTE_ALL='These models speak with the views of their time, including outdated medicine, prejudice and plain mistakes. Nothing here is advice for today.';
+
+const $=i=>document.getElementById(i);
+const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let S={sel:['monad','g1900','talkie','tima'],year:{tima:2022},q:0,text:Q[0].q,left:15,more:false};
+let live=null,runs={},ctl=null;
+
+const reqYear=m=>m.years?S.year[m.id]:m.req;
+const shownYear=m=>m.years?S.year[m.id]:m.to===1931?1931:m.req;
+
+function rowsHTML(){
+ $('rows').innerHTML=M.map(m=>{
+  const on=S.sel.includes(m.id),to=m.years?S.year[m.id]:m.to;
+  const yr=m.years?`<select class="yr" data-id="${m.id}" aria-label="${m.nm} model year">${Array.from({length:m.years[1]-m.years[0]+1},(_,i)=>m.years[0]+i).map(y=>`<option${y===to?' selected':''}>${y}</option>`).join('')}</select>`:'';
+  return `<div class="row${on?' on':''}">
+   <div class="lab"><button class="pick" data-id="${m.id}" aria-pressed="${on}"><span class="nm">${m.nm}</span><span class="era">${m.era}</span></button>${yr}</div>
+   <div class="track" data-id="${m.id}" aria-hidden="true"><span class="gap" style="left:${pos(1932)};width:calc(${pos(2010)} - ${pos(1932)})"></span><span class="tail" style="left:${pos(m.from)};width:calc(${pos(to)} - ${pos(m.from)})"></span><span class="dot" style="left:${pos(to)}"></span></div></div>`;
+ }).join('');
+ $('cnt').textContent=S.sel.length;
+ $('go').disabled=S.sel.length<2;
+ document.querySelectorAll('.yr').forEach(el=>el.onchange=e=>{const id=el.dataset.id;S.year[id]=+e.target.value;if(!S.sel.includes(id))toggle(id);else{rowsHTML();ask(S.q,S.text)}snap()});
+}
+$('ticks').innerHTML=[1600,1700,1800,1900,2024].map(y=>`<span style="left:${pos(y)}">${y}</span>`).join('');
+
+const say=t=>$('msg').textContent=t;
+function toggle(id){
+ if(S.sel.includes(id)) S.sel=S.sel.filter(x=>x!==id);
+ else if(S.sel.length>=4){say('You can compare up to 4 eras. Deselect one to add another.');return}
+ else S.sel=M.filter(x=>x.id===id||S.sel.includes(x.id)).map(x=>x.id);
+ say(S.sel.length<2?'Pick at least one more era to compare answers.':'');
+ rowsHTML();snap();
+}
+$('rows').onclick=e=>{const t=e.target.closest('.pick,.track');if(t)toggle(t.dataset.id)};
+
+function chipsHTML(){
+ const list=S.more?Q:Q.slice(0,SHOWN);
+ $('chips').innerHTML=list.map((x,i)=>`<button class="chip glass" data-i="${i}" aria-current="${i===S.q}">${x.q}</button>`).join('')+
+  `<button class="chip more" id="more" aria-expanded="${S.more}">${S.more?'Fewer questions':`${Q.length-SHOWN} more questions`}</button>`;
+}
+$('chips').onclick=e=>{
+ if(e.target.closest('#more')){S.more=!S.more;chipsHTML();snap();return}
+ const b=e.target.closest('.chip');if(!b)return;const i=+b.dataset.i;$('q').value=Q[i].q;submit(i,Q[i].q)};
+$('f').onsubmit=e=>{e.preventDefault();const t=$('q').value.trim();if(!t){$('q').focus();return}const i=Q.findIndex(x=>x.q.toLowerCase()===t.toLowerCase());submit(i<0?null:i,t)};
+
+function submit(i,t){
+ if(S.sel.length<2){say('Pick at least one more era to compare answers.');return}
+ if(i===null){if(S.left<=0){say('You have used all your questions for today. Suggested questions are still available.');return}S.left--}
+ ask(i,t);snap();
+ document.querySelector('.ans').scrollIntoView({behavior:reduced?'auto':'smooth',block:'start'});
+}
+
+/* ---------- gateway ---------- */
+function setLive(v,fake){
+ live=v;
+ const el=$('src');
+ el.dataset.state=v?'live':'mock';
+ el.textContent=v?(fake?'Gateway connected, models answer from samples':'Live models'):'Sample answers: the models are offline';
+}
+async function health(){
+ try{const r=await fetch(API+'/health',{signal:AbortSignal.timeout(2000)});const j=r.ok?await r.json().catch(()=>({})):{};setLive(r.ok,!!j.force_mock)}catch{setLive(false)}
+}
+
+/* one SSE stream for all models; events: start, token, done, error, end */
+async function* gateway(question,years,signal){
+ const res=await fetch(API+'/ask',{method:'POST',headers:{'Content-Type':'application/json','Accept':'text/event-stream'},body:JSON.stringify({question,years}),signal});
+ if(!res.ok||!res.body){let m=`The gateway answered ${res.status}.`;try{const j=await res.json();m=j.detail?.toString?.()||j.message||m}catch{}if(res.status===429){S.left=0;say(m)}throw Object.assign(new Error(m),{http:true})}
+ const left=res.headers.get('X-Questions-Left');if(left!==null&&left!==''){S.left=+left;$('left').textContent=`Your own questions left today: ${S.left} of 15. Suggested questions are unlimited.`}
+ const rd=res.body.pipeThrough(new TextDecoderStream()).getReader();
+ let buf='';
+ for(;;){
+  const {value,done}=await rd.read();
+  if(done)break;
+  buf+=value;
+  let k;
+  while((k=buf.search(/\r?\n\r?\n/))>=0){
+   const blk=buf.slice(0,k);buf=buf.slice(k).replace(/^\r?\n\r?\n/,'');
+   let ev='message',data=[];
+   for(const line of blk.split(/\r?\n/)){
+    if(line.startsWith('event:'))ev=line.slice(6).trim();
+    else if(line.startsWith('data:'))data.push(line.slice(5).replace(/^ /,''));
+   }
+   if(!data.length)continue;
+   let d;try{d=JSON.parse(data.join('\n'))}catch{continue}
+   yield {ev,d};
+   if(ev==='end')return;
+  }
+ }
+}
+
+/* the same events, made up locally from the sample answers */
+async function* mock(i,years,signal){
+ const wait=ms=>new Promise(r=>setTimeout(r,ms));
+ const ms=M.filter(m=>years.includes(reqYear(m)));
+ const q=[];
+ ms.forEach((m,k)=>{
+  const words=((i!==null&&MOCK[Q[i].id]?.[m.id])||DEMO).split(' ');
+  let t=(m.cold||500)+k*250;
+  q.push({t:0,ev:'start',d:{year:reqYear(m),model_id:m.id,base:!!m.base&&words.length>30}});
+  words.forEach((w,j)=>{t+=m.ms+Math.random()*40;q.push({t,ev:'token',d:{year:reqYear(m),text:(j?' ':'')+w}})});
+  q.push({t,ev:'done',d:{year:reqYear(m),finish_reason:m.base?'length':'stop'}});
+ });
+ q.sort((a,b)=>a.t-b.t);
+ let now=0;
+ for(const e of q){if(signal.aborted)return;if(e.t>now){await wait(e.t-now);now=e.t}if(signal.aborted)return;yield e}
+ yield {ev:'end',d:{}};
+}
+
+async function ask(i,t,instant){
+ S.q=i;S.text=t;
+ ctl?.abort();ctl=new AbortController();const signal=ctl.signal;
+ $('asked').textContent='“'+t+'”';
+ const warn=i!==null&&Q[i].warn;
+ $('note').textContent=warn?WARN:NOTE_ALL;
+ $('note').classList.toggle('warn',!!warn);
+ $('left').textContent=`Your own questions left today: ${S.left} of 15. Suggested questions are unlimited.`;
+ chipsHTML();
+ const ms=M.filter(m=>S.sel.includes(m.id));
+ $('cols').style.setProperty('--n',ms.length);
+ $('cols').innerHTML=ms.map(m=>{
+  const y=shownYear(m);
+  const inner=m.id==='tima'?`${m.paper(y)}<div class="body"><h4>${esc(t)}</h4><div class="t" id="t-${m.id}"></div></div>`:`${m.paper(y)}<div class="t" id="t-${m.id}"></div>`;
+  return `<article class="win glass"><div class="whead"><h3>${m.nm}</h3><b>${y}</b></div>
+   <p class="kind">${m.long}${m.src?` <a href="${m.src}" target="_blank" rel="noopener">Model authors</a>`:''}</p>
+   <div class="paper e-${m.id}">${inner}</div></article>`}).join('');
+ runs={};
+ const byYear={};
+ ms.forEach(m=>{byYear[reqYear(m)]=m.id;runs[m.id]={m,text:'',state:'wait',base:false,err:''};draw(m.id)});
+ const years=ms.map(reqYear);
+
+ if(live===null)await health();
+ if(signal.aborted)return;
+ let src=live&&!instant?gateway(t,years,signal):mock(i,years,signal);
+ if(instant){/* restoring a snapshot: show sample answers at once */
+  for await(const e of src){apply(e,byYear)}return;
+ }
+ try{
+  for await(const e of src){if(signal.aborted)return;apply(e,byYear)}
+ }catch(err){
+  if(signal.aborted)return;
+  if(live&&!err.http){/* gateway went away: fall back to samples */
+   setLive(false);Object.values(runs).forEach(r=>{r.text='';r.state='wait';draw(r.m.id)});
+   for await(const e of mock(i,years,signal)){if(signal.aborted)return;apply(e,byYear)}
+  }else{
+   Object.values(runs).forEach(r=>{if(r.state!=='done'){r.state='error';r.err=err.message;draw(r.m.id)}});
+  }
+ }
+ Object.values(runs).forEach(r=>{if(r.state==='wait'||r.state==='stream'){r.state=r.text?'done':'error';r.err=r.err||'No answer came back from this model.';draw(r.m.id)}});
+}
+
+function apply({ev,d},byYear){
+ if(ev==='end')return;
+ const id=byYear[d.year];const r=runs[id];if(!r)return;
+ if(ev==='start'){r.base=!!d.base;r.state='wait'}
+ else if(ev==='token'){r.text+=d.text;r.state='stream'}
+ else if(ev==='done'){r.state='done';if(d.finish_reason==='length'&&!r.base)r.cut=true}
+ else if(ev==='error'){r.state='error';r.err=d.message||'This model could not answer.'}
+ draw(id);
+}
+
+function draw(id){
+ const r=runs[id],el=$('t-'+id);if(!el)return;
+ if(r.state==='wait'&&!r.text){
+  el.innerHTML=(r.m.cold?`<p class="wait">Loading this large model. The first answer can take up to 20 seconds.</p>`:'')+`<div class="bar"></div><div class="bar"></div><div class="bar" style="width:65%"></div>`;
+  return;
+ }
+ el.textContent=r.text;
+ if(r.state==='stream'){const c=document.createElement('span');c.className='caret';el.append(c)}
+ if(r.state==='done'&&(r.base||r.cut)){const s=document.createElement('p');s.className='wait';s.textContent=r.base?NOTE:'The answer reached its length limit.';el.append(s)}
+ if(r.state==='error'){const s=document.createElement('p');s.className='wait err';s.textContent=r.err;el.append(s)}
+}
+
+const esc=t=>t.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cols=$('cols'),go=d=>{const w=(cols.firstElementChild?.offsetWidth||0)+12;cols.scrollBy({left:d*w,behavior:'smooth'})};
+$('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);
+cols.addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1)});
+
+function snap(){window.claude?.hot?.snapshot?.(()=>({v:4,sel:S.sel,year:S.year,q:S.q,text:S.text,left:S.left,more:S.more,draft:$('q').value}))}
+function start(d){
+ const ok=d&&d.v===4;
+ if(ok){Object.assign(S,{sel:d.sel,year:d.year,q:d.q,text:d.text,left:d.left,more:d.more});$('q').value=d.draft||''}
+ rowsHTML();
+ health().then(()=>ask(S.q,S.text,ok&&!live));
+}
+$('q').addEventListener('input',snap);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

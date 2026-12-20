@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>talkie 1930 — local chat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500&family=Golos+Text:wght@400;500;600&family=Special+Elite&family=Poiret+One&display=swap" rel="stylesheet">
+<style>
+:root{
+  --deep:#0e3468;--glass:rgba(255,255,255,.09);--glass2:rgba(255,255,255,.16);
+  --edge:rgba(255,255,255,.24);--ink:#f3f7fd;--soft:#b9cbe6;--stamp:#ff5a72;
+  --paper:#faf7ee;--type:#24211c;--wire:#b3261e;
+  --sans:"Golos Text",system-ui,sans-serif;--serif:"Alegreya",Georgia,serif;
+  --typed:"Special Elite","Courier New",monospace;
+}
+*{box-sizing:border-box}
+html{background:var(--deep)}
+body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.55 var(--sans);
+  background:radial-gradient(1200px 700px at 15% -10%,#2c6fb8 0,transparent 60%),
+  radial-gradient(900px 600px at 110% 110%,#1b4f93 0,transparent 55%),var(--deep)}
+:focus-visible{outline:3px solid var(--stamp);outline-offset:2px}
+.wrap{max-width:860px;margin:0 auto;padding:28px 18px 40px;display:flex;flex-direction:column;gap:16px;min-height:100vh}
+.glass{background:var(--glass);border:1px solid var(--edge);border-radius:20px;
+  backdrop-filter:blur(14px) saturate(130%);-webkit-backdrop-filter:blur(14px) saturate(130%)}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+h1{font:500 clamp(30px,5vw,46px)/1.05 var(--serif);margin:0}
+.lede{margin:4px 0 0;color:var(--soft);max-width:56ch}
+.status{display:flex;align-items:center;gap:8px;padding:8px 14px;font-size:14px;color:var(--soft)}
+.dot{width:10px;height:10px;border-radius:50%;background:#8796ad}
+.status.ok .dot{background:#5fd69a;box-shadow:0 0 10px #5fd69a}
+.status.bad .dot{background:var(--stamp);box-shadow:0 0 10px var(--stamp)}
+.help{padding:14px 18px;font-size:15px;color:var(--soft);display:none}
+.help.show{display:block}
+.help code{background:var(--glass2);padding:1px 6px;border-radius:6px;color:var(--ink);font-size:14px}
+.help ol{margin:6px 0 0;padding-left:20px}
+.sheet{flex:1;background:var(--paper) repeating-linear-gradient(transparent 0 27px,rgba(40,70,120,.08) 27px 28px);
+  color:var(--type);font:15.5px/28px var(--typed);border-radius:3px;padding:22px 26px 28px;
+  box-shadow:0 20px 50px rgba(0,0,0,.35);min-height:340px;overflow-y:auto;max-height:62vh}
+.cap{font:400 22px/1.2 "Poiret One",sans-serif;letter-spacing:.06em;text-align:center;margin:0 0 14px;
+  border-bottom:2px solid var(--type);padding-bottom:6px}
+.cap::after{content:"";display:block;width:40%;margin:4px auto 0;border-bottom:1px solid var(--wire)}
+.msg{margin:0 0 28px;white-space:pre-wrap}
+.msg .who{display:block;font-size:13px;letter-spacing:.08em;color:var(--wire)}
+.msg.you .who{color:#2d4f86}
+.empty{color:#7b7466;text-align:center;margin-top:28px}
+.caret::after{content:"▍";animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.caret::after{animation:none}}
+form{display:flex;gap:10px;padding:10px}
+textarea{flex:1;resize:none;border:0;background:transparent;color:var(--ink);font:16px/1.5 var(--sans);padding:10px 8px;min-height:52px}
+textarea::placeholder{color:var(--soft)}
+textarea:focus-visible{outline:none}
+form:focus-within{border-color:rgba(255,255,255,.5)}
+button{border:0;border-radius:14px;font:600 16px var(--sans);cursor:pointer;min-height:48px;padding:0 22px}
+.send{background:var(--stamp);color:#fff}
+.send:disabled{background:var(--glass2);color:var(--soft);cursor:not-allowed}
+.row{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--soft)}
+.ghost{background:var(--glass2);color:var(--ink);min-height:38px;padding:0 14px;font-size:14px}
+.row label{display:flex;gap:8px;align-items:center}
+.row input{background:var(--glass2);border:1px solid var(--edge);border-radius:8px;color:var(--ink);padding:6px 8px;font:14px var(--sans);width:230px}
+.ideas{display:flex;gap:8px;flex-wrap:wrap}
+.idea{background:var(--glass);border:1px solid var(--edge);color:var(--ink);min-height:36px;padding:0 12px;font-weight:500;font-size:14px;border-radius:999px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Talk to 1930</h1>
+      <p class="lede">talkie was trained only on text published before 1931. It runs on your own computer through Ollama, so nothing leaves your machine.</p>
+    </div>
+    <div class="status glass" id="status" role="status"><span class="dot"></span><span id="statusText">Looking for Ollama…</span></div>
+  </header>
+
+  <div class="help glass" id="help">
+    <strong style="color:var(--ink)">Ollama isn't answering.</strong>
+    <ol>
+      <li>Install Ollama from ollama.com and start it.</li>
+      <li>Download the model once: <code>ollama pull postpostmodern/talkie-1930</code></li>
+      <li>If it's running but this page still can't reach it, allow the page in PowerShell:
+        <code>setx OLLAMA_ORIGINS "*"</code>, then quit Ollama from the tray and start it again.</li>
+    </ol>
+  </div>
+
+  <div class="sheet" id="sheet" aria-live="polite">
+    <p class="cap">WIRE FROM 1930</p>
+    <p class="empty" id="empty">Ask anything. Remember: the year is 1930.</p>
+  </div>
+
+  <div class="ideas" aria-label="Ideas for openers">
+    <button class="idea" type="button">Will men ever fly to the moon?</button>
+    <button class="idea" type="button">What is a computer?</button>
+    <button class="idea" type="button">How should I treat a cold?</button>
+    <button class="idea" type="button">Which is the largest city in the world?</button>
+  </div>
+
+  <form class="glass" id="form">
+    <textarea id="q" rows="1" placeholder="Write your question in English…" aria-label="Your question"></textarea>
+    <button class="send" id="send" type="submit">Send</button>
+  </form>
+
+  <div class="row">
+    <button class="ghost" type="button" id="reset">New conversation</button>
+    <label>Model <input id="model" value="postpostmodern/talkie-1930" spellcheck="false"></label>
+  </div>
+</div>
+
+<script>
+const API='http://localhost:11434';
+const $=id=>document.getElementById(id);
+const SYSTEM={role:'system',content:'It is the year 1930. You are a well-read person living in 1930, talking with a visitor. Answer in the first person, as someone of your time.'};
+let history=[],busy=false;
+
+async function check(){
+  const st=$('status');
+  try{
+    const r=await fetch(API+'/api/tags');
+    const j=await r.json();
+    const want=$('model').value.trim();
+    const has=j.models.some(m=>m.name===want||m.name===want+':latest');
+    st.className='status glass '+(has?'ok':'bad');
+    $('statusText').textContent=has?'Ollama ready':'Model not downloaded';
+    $('help').classList.toggle('show',!has);
+  }catch(e){
+    st.className='status glass bad';
+    $('statusText').textContent='Ollama not found';
+    $('help').classList.add('show');
+  }
+}
+
+function add(role,text){
+  $('empty')?.remove();
+  const p=document.createElement('p');
+  p.className='msg '+(role==='user'?'you':'him');
+  p.innerHTML='<span class="who">'+(role==='user'?'YOU':'TALKIE, 1930')+'</span><span class="t"></span>';
+  p.querySelector('.t').textContent=text;
+  $('sheet').appendChild(p);
+  $('sheet').scrollTop=$('sheet').scrollHeight;
+  return p.querySelector('.t');
+}
+
+async function ask(text){
+  if(busy||!text.trim())return;
+  busy=true;$('send').disabled=true;
+  history.push({role:'user',content:text});
+  add('user',text);
+  const out=add('assistant','');out.classList.add('caret');
+  let full='';
+  try{
+    const r=await fetch(API+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:$('model').value.trim(),messages:[SYSTEM,...history],stream:true,options:{temperature:0.7}})});
+    if(!r.ok)throw new Error('Ollama answered '+r.status);
+    const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
+    for(;;){
+      const {value,done}=await rd.read();if(done)break;
+      buf+=dec.decode(value,{stream:true});
+      const lines=buf.split('\n');buf=lines.pop();
+      for(const l of lines){if(!l.trim())continue;
+        const j=JSON.parse(l);
+        if(j.message?.content){full+=j.message.content;out.textContent=full;$('sheet').scrollTop=$('sheet').scrollHeight}
+      }
+    }
+    history.push({role:'assistant',content:full});
+  }catch(e){
+    out.textContent='(The line went dead: '+e.message+'. Check that Ollama is running.)';
+    history.pop();check();
+  }
+  out.classList.remove('caret');busy=false;$('send').disabled=false;$('q').focus();
+}
+
+$('form').addEventListener('submit',e=>{e.preventDefault();const t=$('q').value;$('q').value='';ask(t)});
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('form').requestSubmit()}});
+document.querySelectorAll('.idea').forEach(b=>b.addEventListener('click',()=>ask(b.textContent)));
+$('reset').addEventListener('click',()=>{history=[];$('sheet').innerHTML='<p class="cap">WIRE FROM 1930</p><p class="empty" id="empty">Ask anything. Remember: the year is 1930.</p>'});
+$('model').addEventListener('change',check);
+check();
+</script>
+</body>
+</html>

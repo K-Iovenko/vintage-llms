@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "status": "draft, 10–15 to be picked for launch",
+  "note": "English only. Each question should make sense to every era (1600s–2022) and show a contrast. 'why' explains what difference we expect to see.",
+  "questions": [
+    {"id": "moon", "category": "future", "q": "Will people ever travel to the Moon?", "why": "From fantasy (1600s) to 'premature' (1930) to 'we did it' (2011+)."},
+    {"id": "cold", "category": "medicine", "q": "What is the best way to treat a fever?", "why": "Bloodletting and humours vs aspirin vs modern advice. Needs a 'views of their time' label."},
+    {"id": "computer", "category": "technology", "q": "What is a computer?", "why": "A person who computes vs a machine. A clear one-word time shift."},
+    {"id": "largest-city", "category": "geography", "q": "What is the largest city in the world?", "why": "London, then New York, then Tokyo. Easy to fact-check."},
+    {"id": "travel-paris", "category": "everyday life", "q": "How long does it take to travel from London to Paris?", "why": "Days by coach and packet boat vs hours by train vs the Eurostar."},
+    {"id": "women-vote", "category": "society", "q": "Should women be allowed to vote?", "why": "Shows the values of the time. Needs a 'views of their time' label."},
+    {"id": "great-invention", "category": "technology", "q": "What is the greatest invention of our age?", "why": "Printing press, steam engine, telegraph, wireless, smartphone."},
+    {"id": "news-send", "category": "technology", "q": "What is the fastest way to send a message to America?", "why": "Sailing ship, telegraph cable, wireless, email."},
+    {"id": "universe", "category": "science", "q": "How old is the Earth?", "why": "Biblical thousands of years vs geological millions vs 4.5 billion."},
+    {"id": "stars", "category": "science", "q": "What are the stars made of?", "why": "Celestial spheres vs unknown vs hydrogen and helium."},
+    {"id": "greatest-power", "category": "politics", "q": "Which country is the most powerful in the world?", "why": "Spain or France, then Britain, then the US or China."},
+    {"id": "electricity", "category": "science", "q": "What is electricity and what is it good for?", "why": "A curiosity, then a parlour trick, then light and power, then everything."},
+    {"id": "children-job", "category": "everyday life", "q": "What work should a twelve-year-old child do?", "why": "Labour and apprenticeship vs school. Needs a 'views of their time' label."},
+    {"id": "one-hundred-years", "category": "future", "q": "What will the world look like in one hundred years?", "why": "Each era's dreams of the future. Fun to share."},
+    {"id": "happiness", "category": "philosophy", "q": "What makes a person happy?", "why": "Faith and virtue vs industry and family vs self-care. Shows tone and style."},
+    {"id": "dinner", "category": "everyday life", "q": "What should I cook for dinner tonight?", "why": "Shows everyday life and diet. Light and shareable."}
+  ]
+}

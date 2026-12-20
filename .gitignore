@@ -1,0 +1,52 @@
+# Secrets: never commit
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+.modal.toml
+modal.toml
+secrets/
+credentials*.json
+
+# Model weights and big files (link to Hugging Face instead)
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.ckpt
+*.gguf
+*.onnx
+*.arrow
+*.parquet
+models/
+weights/
+checkpoints/
+adapters/
+hf_cache/
+.cache/
+
+# Dataset build intermediates (large, rebuildable with build_pairs.py)
+finetune/candidates*.jsonl
+finetune/passages*.jsonl
+finetune/qgen_prompts*.jsonl
+finetune/shards/
+finetune/tokenizer.json
+
+# Training run outputs
+finetune/results-*.json
+finetune/results-*.md
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
